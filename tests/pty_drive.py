@@ -28,6 +28,14 @@ GHOST = "░░".encode()
 READY = b"READY"
 REPEAT = 0.5
 
+# PENDIN, "retype pending input", in the lflag of the `stty -g` that macOS prints
+# (`gfmt1:...:lflag=<hex>:...`). XNU's <sys/termios.h> marks it as state, not a
+# setting: the kernel sets it whenever a tcsetattr that does not flush input turns
+# ICANON back on, as `stty <saved>` does, ORs it into every later tcsetattr, and
+# clears it only when something next reads the terminal. A game that restored every
+# setting still leaves it set, so the comparison ignores this one bit.
+PENDIN_GFMT1 = 0x20000000
+
 
 @dataclass
 class Result:
@@ -133,12 +141,28 @@ def drive(command: list[str], keys: list[tuple[float, bytes]], *, cue: bytes, ti
         )
 
 
+def settings(stty_g: str) -> str:
+    """Return what `stty -g` printed without the state bit PENDIN that macOS's kernel sets on its own.
+
+    Linux's format has no named fields and passes through unchanged.
+    """
+
+    def without_pendin(field: str) -> str:
+        name, _, value = field.partition("=")
+        return f"lflag={int(value, 16) & ~PENDIN_GFMT1:x}" if name == "lflag" else field
+
+    fields = stty_g.strip().split(":")
+    if fields[0] != "gfmt1":
+        return stty_g
+    return ":".join(without_pendin(field) for field in fields)
+
+
 def problems(command: list[str], scenario: Scenario) -> list[str]:
     """Play `scenario` with `command` and return what went wrong."""
     result = drive([*command, *scenario.args], scenario.keys, cue=scenario.cue)
     found = [f"exit status {result.status}, not {scenario.status}"] if result.status != scenario.status else []
     found += [f"never showed {text!r}" for text in scenario.shows if text not in result.screen]
-    if result.stty_after != result.stty_before:
+    if settings(result.stty_after) != settings(result.stty_before):
         found.append(f"left the terminal as {result.stty_after!r}, not {result.stty_before!r}")
     return found
 

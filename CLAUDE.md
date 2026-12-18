@@ -116,7 +116,9 @@ until you do. The runner also prints a digest of what long scripted games draw, 
 covers the screen bytes too. `test_cli.py` uses pytest fixtures, so only CPython runs it.
 
 `tests/pty_drive.py` plays whole games on a pseudo-terminal and checks the exit status, the
-screen and that `stty -g` is the same afterwards. `test_terminal.py` runs its scenarios on
-CPython, `test-native` on the native build and `test-docker` on the image, which CI also builds on
-ARM64; each takes a few seconds, as the game counts down from READY first. A scenario times its
-keys from a text the game shows, not from the start, so a slow start moves nothing.
+screen and that `stty -g` is the same afterwards, except for macOS's `PENDIN` bit: the kernel
+sets that state whenever `ICANON` goes back on, and `stty` cannot clear it. `test_terminal.py`
+runs its scenarios on CPython, `test-native` on the native build and `test-docker` on the image,
+which CI also builds on ARM64; each takes a few seconds, as the game counts down from READY
+first. A scenario times its keys from a text the game shows, not from the start, so a slow start
+moves nothing.

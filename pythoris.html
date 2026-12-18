@@ -26,6 +26,7 @@
   <li><a href="#pythoris">pythoris</a>
   <ul>
     <li><a href="#installation">Installation</a></li>
+    <li><a href="#docker">Docker</a></li>
     <li><a href="#usage">Usage</a></li>
     <li><a href="#development">Development</a></li>
     <li><a href="#license">License</a></li>
@@ -96,6 +97,21 @@ pip<span class="w"> </span>install<span class="w"> </span>pythoris
 
 <p>The native binary on Linux needs glibc 2.39 or newer, as Imre does. pythoris runs on Linux and
 macOS; on Windows, play it in WSL.</p>
+
+<h2 id="docker">Docker</h2>
+
+<p><a href="https://github.com/eggplants/pythoris/pkgs/container/pythoris
+"><img src="https://ghcr-badge.egpl.dev/eggplants/pythoris/size
+" alt="ghcr size" /></a></p>
+
+<p>The image holds the native binary and the few files it runs on (glibc, libgcc_s and stty), for
+Linux x86-64 and ARM64. The game needs a terminal, so give it one with <code>-it</code>:</p>
+
+<div class="pdoc-code codehilite">
+<pre><span></span><code>docker<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>-it<span class="w"> </span>ghcr.io/eggplants/pythoris
+docker<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>-it<span class="w"> </span>ghcr.io/eggplants/pythoris<span class="w"> </span>--level<span class="w"> </span><span class="m">10</span><span class="w"> </span>--theme<span class="w"> </span>system
+</code></pre>
+</div>
 
 <h2 id="usage">Usage</h2>
 
@@ -232,6 +248,7 @@ uv<span class="w"> </span>sync<span class="w"> </span>--all-groups
 
 mise<span class="w"> </span>run<span class="w"> </span>play<span class="w">          </span><span class="c1"># play on CPython</span>
 mise<span class="w"> </span>run<span class="w"> </span>build-native<span class="w">  </span><span class="c1"># compile build/pythoris with Imre</span>
+mise<span class="w"> </span>run<span class="w"> </span>docker<span class="w">        </span><span class="c1"># build the image from build/pythoris</span>
 </code></pre>
 </div>
 

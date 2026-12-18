@@ -38,6 +38,22 @@ pip install pythoris
 The native binary on Linux needs glibc 2.39 or newer, as Imre does. pythoris runs on Linux and
 macOS; on Windows, play it in WSL.
 
+## Docker
+
+[![ghcr size](
+  <https://ghcr-badge.egpl.dev/eggplants/pythoris/size>
+)](
+  <https://github.com/eggplants/pythoris/pkgs/container/pythoris>
+)
+
+The image holds the native binary and the few files it runs on (glibc, libgcc_s and stty), for
+Linux x86-64 and ARM64. The game needs a terminal, so give it one with `-it`:
+
+```bash
+docker run --rm -it ghcr.io/eggplants/pythoris
+docker run --rm -it ghcr.io/eggplants/pythoris --level 10 --theme system
+```
+
 ## Usage
 
 ```bash
@@ -84,6 +100,7 @@ uv sync --all-groups
 
 mise run play          # play on CPython
 mise run build-native  # compile build/pythoris with Imre
+mise run docker        # build the image from build/pythoris
 ```
 
 ### Release

@@ -1,0 +1,4 @@
+# The image is built from the binary Imre already built, never from the source.
+*
+!build/pythoris
+!LICENSE.txt

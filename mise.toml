@@ -4,6 +4,7 @@
 minimum_release_age = "7d"
 
 [tools]
+"aqua:azu/dockerfile-pin" = "latest" # [skip ci]
 claude = "latest" # [skip ci]
 "github:astral-experiments/imre" = "0.2.0"
 pinact = "latest" # [skip ci]
@@ -79,6 +80,28 @@ echo "native binary matches CPython"
 uv run python tests/pty_drive.py ./build/pythoris
 '''
 
+[tasks.docker]
+description = "Build the pythoris image from build/pythoris"
+depends = ["build-native"]
+run = "docker build -t pythoris ."
+
+[tasks.test-docker]
+description = "Play the pythoris image on a pty, as test-native plays the binary"
+depends = ["docker", "uv-sync"]
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+# A scenario that times out kills the shell, not the container: name it so
+# that it goes away whatever happens.
+trap 'docker rm -f pythoris-pty >/dev/null 2>&1 || true' EXIT
+test "$(docker run --rm pythoris --version)" = "$(./build/pythoris --version)"
+if docker run --rm pythoris 2>/dev/null; then
+  echo "the image started without a terminal" >&2
+  exit 1
+fi
+uv run python tests/pty_drive.py docker run --rm -it --name pythoris-pty pythoris
+'''
+
 [tasks.docs]
 description = "Generate documentation"
 run = "uv run pdoc pythoris -o ./docs --docformat google"
@@ -103,6 +126,7 @@ run = "uv run python -m pythoris"
 description = "Update the pinned action and image digests"
 run = [
   "pinact run -u --min-age 7",
+  "dockerfile-pin run -u --write --min-age 7",
 ]
 
 [tasks.uv-sync]

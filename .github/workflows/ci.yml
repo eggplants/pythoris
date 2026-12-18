@@ -29,14 +29,15 @@ jobs:
         run: sed -i '/# \[skip ci\]/d' mise.toml
       - uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4.3.0
       - run: mise run ci
+      - run: mise run test-docker
       - uses: MishaKav/pytest-coverage-comment@432ac90e8d345c93e1d90ee0838b35913abc9c9b # v1.12.2
         if: github.event_name == 'pull_request'
         with:
           pytest-coverage-path: ./pytest-coverage.txt
           junitxml-path: ./pytest.xml
 
-  # The other platforms release.yml builds a native binary for, so that a
-  # failure there shows up before a tag.
+  # The other platforms release.yml builds a native binary for, and the arm64
+  # image, so that a failure there shows up before a tag.
   native:
     strategy:
       fail-fast: false
@@ -52,3 +53,5 @@ jobs:
         run: sed -i.bak '/# \[skip ci\]/d' mise.toml && rm mise.toml.bak
       - uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4.3.0
       - run: mise run test-native
+      - if: runner.os == 'Linux'
+        run: mise run test-docker

@@ -19,11 +19,13 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
+# Each scenario times its keys from the first time the game shows a given text,
+# not from the start, so that a slow start (a container's, say) moves nothing.
 # The game drops keys typed during its countdown and takes them once it draws
-# the first piece and its ghost, so a scenario `in_play` times its keys from
-# the first ghost cell. The last key repeats until the game exits, in case the
-# runner is slow.
+# the first piece and its ghost; READY shows once the terminal is in raw mode.
+# The last key repeats until the game exits, in case the runner is slow.
 GHOST = "░░".encode()
+READY = b"READY"
 REPEAT = 0.5
 
 
@@ -41,7 +43,7 @@ class Result:
 class Scenario:
     """Keys to type at given seconds, and what the game must show and exit with.
 
-    The seconds count from the first ghost cell if `in_play`, else from the start.
+    The seconds count from the first time the game shows `cue`.
     """
 
     name: str
@@ -49,7 +51,7 @@ class Scenario:
     keys: list[tuple[float, bytes]]
     status: int
     shows: list[str]
-    in_play: bool = True
+    cue: bytes = GHOST
 
 
 SCENARIOS = [
@@ -71,10 +73,10 @@ SCENARIOS = [
     Scenario(
         "ctrl-c during the countdown",
         ["--seed", "1"],
-        [(2.0, b"\x03")],
+        [(1.0, b"\x03")],
         130,
         ["READY", "> Abort"],
-        in_play=False,
+        cue=READY,
     ),
     Scenario(
         "game over",
@@ -86,7 +88,7 @@ SCENARIOS = [
 ]
 
 
-def drive(command: list[str], keys: list[tuple[float, bytes]], *, in_play: bool, timeout: float = 30.0) -> Result:
+def drive(command: list[str], keys: list[tuple[float, bytes]], *, cue: bytes, timeout: float = 30.0) -> Result:
     """Run `command` on a pty, type `keys`, and return what it showed and left behind."""
     with tempfile.TemporaryDirectory() as tmp:
         before, after, status = Path(tmp, "before"), Path(tmp, "after"), Path(tmp, "status")
@@ -96,13 +98,13 @@ def drive(command: list[str], keys: list[tuple[float, bytes]], *, in_play: bool,
             os.execvp("sh", ["sh", "-c", script])  # noqa: S606, S607 -- a fixed script for sh from PATH
         screen = bytearray()
         start = time.monotonic()
-        anchor = None if in_play else start
+        anchor = None
         pending = list(keys)
         last = keys[-1][1]
         next_repeat = keys[-1][0] + REPEAT
         try:
             while (now := time.monotonic()) - start < timeout:
-                if anchor is None and GHOST in screen:
+                if anchor is None and cue in screen:
                     anchor = now
                 elapsed = -1.0 if anchor is None else now - anchor
                 while pending and 0 <= pending[0][0] <= elapsed:
@@ -133,7 +135,7 @@ def drive(command: list[str], keys: list[tuple[float, bytes]], *, in_play: bool,
 
 def problems(command: list[str], scenario: Scenario) -> list[str]:
     """Play `scenario` with `command` and return what went wrong."""
-    result = drive([*command, *scenario.args], scenario.keys, in_play=scenario.in_play)
+    result = drive([*command, *scenario.args], scenario.keys, cue=scenario.cue)
     found = [f"exit status {result.status}, not {scenario.status}"] if result.status != scenario.status else []
     found += [f"never showed {text!r}" for text in scenario.shows if text not in result.screen]
     if result.stty_after != result.stty_before:

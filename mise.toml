@@ -1,0 +1,110 @@
+[settings]
+# Nothing newer than this is installed: a release needs to survive
+# `min_age` days of other people finding its problems first.
+minimum_release_age = "7d"
+
+[tools]
+claude = "latest" # [skip ci]
+"github:astral-experiments/imre" = "0.2.0"
+pinact = "latest" # [skip ci]
+python = "latest"
+usage = "latest" # [skip ci]
+uv = "latest"
+
+[tasks.ruff]
+description = "Run Ruff"
+run = [
+  "uv format",
+  "uvx ruff check --fix",
+]
+
+[tasks.pymarkdown]
+description = "Run PyMarkdownLnt"
+run = "uv run pymarkdown fix --list-files ."
+
+[tasks.ty]
+description = "Run Ty"
+run = "uvx ty check --respect-ignore-files"
+depends = ["uv-sync"]
+
+[tasks.imre-check]
+description = "Check that the game and the shared tests fit Imre's native subset"
+wait_for = ["ruff"]
+run = [
+  "imre check pythoris/__main__.py",
+  "imre check tests/native.py --extension-path .",
+]
+
+[tasks.pytest]
+description = "Run Pytest"
+run = "uv run pytest"
+
+[tasks.pytest-cov]
+description = "Run Pytest with coverage"
+run = """
+#!/usr/bin/env bash
+set -euxo pipefail
+uv run pytest --junitxml=pytest.xml --cov-report=term-missing:skip-covered --cov=pythoris tests/ | tee pytest-coverage.txt
+"""
+
+[tasks.build]
+description = "Build"
+run = "uv build"
+
+[tasks.build-native]
+description = "Compile build/pythoris with Imre"
+run = [
+  "mkdir -p build",
+  "imre build pythoris/__main__.py -o build/pythoris",
+]
+
+[tasks.test-native]
+description = "Run the shared tests as an Imre binary and compare it and the CLI with CPython"
+depends = ["build-native", "uv-sync"]
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+imre build tests/native.py --extension-path . -o build/native-tests
+uv run python tests/native.py > build/test-cpython.txt
+./build/native-tests > build/test-native.txt
+diff -u build/test-cpython.txt build/test-native.txt
+for args in --help --version "--level 99" "--level 1_0" "--seed 0" "--theme x" --bogus --no-beep; do
+  # shellcheck disable=SC2086
+  cpython=$(uv run python -m pythoris $args 2>&1 </dev/null; echo "status=$?")
+  # shellcheck disable=SC2086
+  native=$(./build/pythoris $args 2>&1 </dev/null; echo "status=$?")
+  diff -u <(echo "$cpython") <(echo "$native")
+done
+echo "native binary matches CPython"
+uv run python tests/pty_drive.py ./build/pythoris
+'''
+
+[tasks.docs]
+description = "Generate documentation"
+run = "uv run pdoc pythoris -o ./docs --docformat google"
+
+[tasks.pyproject-fmt]
+description = "Run pyproject-fmt"
+run = "uv run pyproject-fmt ./pyproject.toml"
+
+[tasks.pre-commit]
+description = "Run checks on pre-commit"
+depends = ["ruff", "ty", "pymarkdown", "pyproject-fmt", "imre-check"]
+
+[tasks.ci]
+description = "Run CI checks"
+depends = ["pre-commit", "pytest-cov", "test-native"]
+
+[tasks.play]
+description = "Play on CPython"
+run = "uv run python -m pythoris"
+
+[tasks.pinup]
+description = "Update the pinned action and image digests"
+run = [
+  "pinact run -u --min-age 7",
+]
+
+[tasks.uv-sync]
+description = "Sync UV dependencies"
+run = "uv sync --locked"

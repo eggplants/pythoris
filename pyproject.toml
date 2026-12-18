@@ -1,0 +1,90 @@
+[build-system]
+build-backend = "hatchling.build"
+requires = [ "hatchling" ]
+
+[project]
+name = "pythoris"
+description = "A falling-block puzzle game for the terminal, ported from shtris and compiled to native code with Imre"
+readme = "README.md"
+keywords = [
+  "game",
+  "imre",
+  "puzzle",
+  "terminal",
+]
+license = { text = "MIT" }
+authors = [ { name = "eggplants", email = "w10776e8w@yahoo.co.jp" } ]
+requires-python = ">=3.11"
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: 3.15",
+  "Typing :: Typed",
+]
+dynamic = [ "version" ]
+dependencies = []
+urls.Documentation = "https://eggplants.github.io/pythoris/"
+urls.Issues = "https://github.com/eggplants/pythoris/issues"
+urls.Repository = "https://github.com/eggplants/pythoris"
+scripts.pythoris = "pythoris.cli:main"
+
+[dependency-groups]
+dev = [
+  "pymarkdownlnt>=0.9.40",
+  "pyproject-fmt-py>=0",
+  "pytest>=9.1.1",
+  "pytest-cov>=7",
+]
+docs = [
+  "pdoc>=16",
+]
+
+[tool.hatch]
+version.path = "pythoris/__init__.py"
+build.targets.wheel.packages = [ "pythoris" ]
+build.targets.sdist.packages = [ "pythoris" ]
+
+[tool.uv]
+python-downloads = "never"
+default-groups = [
+  "dev",
+  "docs",
+]
+exclude-newer = "P7D"
+# Own package: no cooldown needed.
+exclude-newer-package = { pyproject-fmt-py = "P0D" }
+preview = true
+
+[tool.ruff]
+line-length = 120
+format.indent-style = "space"
+format.quote-style = "double"
+lint.select = [ "ALL" ]
+lint.ignore = [
+  "COM812",
+  "CPY001", # Missing copyright notice (LICENSE.txt covers the project; no per-file headers)
+  "D",
+]
+lint.per-file-ignores."pythoris/terminal.py" = [
+  "S603", # `subprocess` call: the arguments are fixed, or the output of `stty -g`
+  "S607", # Partial executable path: stty is looked up on PATH, as a shell would
+]
+lint.per-file-ignores."tests/**" = [
+  "ANN",     # Missing type annotations (tests/fixtures)
+  "ARG",     # Unused arguments (pytest fixtures, lambda stubs)
+  "INP001",  # Implicit namespace package (no __init__ in tests)
+  "PLR2004", # Magic value used in comparison
+  "S101",    # Use of assert detected
+]
+lint.per-file-ignores."tests/native.py" = [
+  "T201", # `print` found: the runner prints its results in TAP style
+]
+lint.pydocstyle.convention = "google"

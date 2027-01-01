@@ -37,7 +37,6 @@ mise run pre-commit                    # ruff + ty + pymarkdown + pyproject-fmt 
 mise run ci                            # pre-commit + pytest-cov + test-native -- CI runs it, then test-docker
 mise run build                         # build sdist + wheel
 mise run docs                          # pdoc API docs into ./docs
-mise run pinup                         # update the pinned action and image digests
 ```
 
 Renovate (`.github/renovate.json`) raises the action and image digests, the tools in
